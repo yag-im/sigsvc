@@ -1,6 +1,5 @@
 import asyncio
 import logging as log
-import os
 import typing as t
 
 import websockets
@@ -9,9 +8,7 @@ from websockets.legacy.server import HTTPResponse
 from sigsvc.biz.log import LoggerAdapter
 from sigsvc.biz.log import init as log_init
 from sigsvc.biz.webrtc import handler as webrtc_handler
-
-LISTEN_IP = os.environ.get("LISTEN_IP")
-LISTEN_PORT = os.environ.get("LISTEN_PORT")
+from sigsvc.settings import settings
 
 
 async def process_request(path: str, request_headers: websockets.Headers) -> t.Optional[HTTPResponse]:
@@ -27,8 +24,8 @@ async def process_request(path: str, request_headers: websockets.Headers) -> t.O
 async def main() -> None:
     async with websockets.serve(
         webrtc_handler,
-        host=LISTEN_IP,
-        port=LISTEN_PORT,  # pyright: ignore[reportArgumentType]
+        host=settings.listen_ip,
+        port=settings.listen_port,
         process_request=process_request,
         logger=LoggerAdapter(log.getLogger("websockets.server"), None),
     ):
@@ -36,5 +33,5 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    log_init()
+    log_init(settings.log_format)
     asyncio.run(main())

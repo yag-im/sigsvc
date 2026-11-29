@@ -28,13 +28,13 @@ from sigsvc.biz.errors import (
     BizException,
     RequestValidationException,
     UnknownPeerException,
+    YagSvcException,
 )
 from sigsvc.biz.peer import (
     Peer,
     PeerRole,
 )
 from sigsvc.biz.sessions_manager import SessionsManager
-from sigsvc.services.sessionsvc import SessionSvcException
 
 # pylint: disable=logging-fstring-interpolation
 
@@ -130,7 +130,7 @@ async def handle_peer_msg(peer: Peer, req: dict) -> None:
         if not session:
             log.error("handle_peer_msg: session %s not found", req["sessionId"])
             return
-    except SessionSvcException as e:
+    except YagSvcException as e:
         log.error(f"handle_peer_msg: {e}")
         return
     other_peer_id = session.other_peer_id(peer.id)

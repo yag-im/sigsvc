@@ -1,14 +1,49 @@
+import datetime
 import typing as t
 from enum import StrEnum
 
-from sigsvc.biz.errors import UnknownPeerException
-from sigsvc.services.dto.sessionsvc import (
-    BaseDTO,
-    SessionDC,
+from pydantic import (
+    BaseModel,
+    ConfigDict,
 )
 
+from sigsvc.biz.errors import UnknownPeerException
+from sigsvc.services.clients.yagsvc.yagsvc_client.models import SessionDC
 
-class Session(SessionDC):
+
+class BaseDTO(BaseModel):
+    # unknown fields are rejected (same as marshmallow's default `unknown=RAISE`)
+    model_config = ConfigDict(extra="forbid")
+
+
+class SessionStatus(StrEnum):
+    PENDING = "pending"
+    ACTIVE = "active"
+    PAUSED = "paused"
+    CLOSED = "closed"
+
+
+class Session(BaseDTO):
+    """Session as exposed to websocket peers (built from yagsvc's SessionDC)."""
+
+    class WsConn(BaseDTO):
+        id: str  # unique ws connection id (used as a sticky session cookie value)
+        consumer_id: str  # peer_id of the party awaiting for a stream (UA)
+        producer_id: t.Optional[str] = None  # peer_id of the party producing a stream (streamd)
+
+    class Container(BaseDTO):
+        id: str
+        node_id: str
+        region: str
+        cpuset_cpus: set[int]
+
+    app_release_uuid: str
+    container: t.Optional[Container] = None
+    updated: datetime.datetime
+    user_id: int
+    ws_conn: WsConn
+    id: str = ""
+    status: t.Optional[SessionStatus] = None
     ending: bool = False
 
     def other_peer_id(self, peer_id: str) -> t.Optional[str]:
@@ -21,14 +56,26 @@ class Session(SessionDC):
 
     @classmethod
     def from_sessiondc(cls, sessiondc: SessionDC) -> t.Self:
+        container = sessiondc.container
         return cls(
             id=sessiondc.id,
             app_release_uuid=sessiondc.app_release_uuid,
-            container=sessiondc.container,
-            status=sessiondc.status,
+            container=cls.Container(
+                id=container.id,
+                node_id=container.node_id,
+                region=container.region.value,
+                cpuset_cpus=set(container.cpuset_cpus),
+            )
+            if container
+            else None,
+            status=SessionStatus(sessiondc.status.value) if sessiondc.status else None,
             updated=sessiondc.updated,
             user_id=sessiondc.user_id,
-            ws_conn=sessiondc.ws_conn,
+            ws_conn=cls.WsConn(
+                id=sessiondc.ws_conn.id,
+                consumer_id=sessiondc.ws_conn.consumer_id,
+                producer_id=sessiondc.ws_conn.producer_id,
+            ),
         )
 
 

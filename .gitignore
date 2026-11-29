@@ -25,3 +25,6 @@ node_modules
 
 package.json
 secrets.env
+
+# generated API clients
+sigsvc/services/clients/yagsvc/
