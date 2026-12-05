@@ -1,0 +1,13 @@
+schema: spec-driven
+
+# Project context: constraints for OpenSpec artifacts in this repository.
+context: |
+  This is the sigsvc repository of the yag.im platform (https://github.com/yag-im/sigsvc).
+  Local specs cover only behaviour owned solely by sigsvc that no other repository depends on.
+  System architecture, cross-service contracts and shared domain behaviour live in the referenced store yag-specs; read them there and change them there, never copy them into this repository.
+  Issue and question IDs (X-nn, Q-nn) refer to ISSUES.md in the yag-specs store.
+
+# Read-only upstream specs shared by all yag.im repositories.
+references:
+  - id: yag-specs
+    remote: https://github.com/yag-im/specs.git
